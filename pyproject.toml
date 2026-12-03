@@ -1,0 +1,15 @@
+[project]
+name = "partido-politico-api"
+version = "1.0.0"
+description = "Backend Litestar con arquitectura hexagonal para la entidad PartidoPolitico"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = [
+    "ignore:There is no current event loop:DeprecationWarning:aiosqlite",
+]

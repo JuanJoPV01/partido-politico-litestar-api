@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Panel de gestión de partidos políticos. Backend Litestar con JWT y arquitectura hexagonal.">
+  <title>PartidoPolítico API · Panel de gestión</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="bg-orb bg-orb--one" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb--two" aria-hidden="true"></div>
+
+  <!-- ================= LOGIN ================= -->
+  <section id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="brand brand--large">
+        <span class="brand-mark">PP</span>
+        <span class="brand-text">Partido<span>Político</span><small>API</small></span>
+      </div>
+      <p class="eyebrow">Desarrollo Web · Unidad 4 · Examen final</p>
+      <h1>Gestión de partidos políticos</h1>
+      <p class="muted">Backend Litestar con arquitectura hexagonal, JWT y persistencia SQL.</p>
+
+      <form id="login-form" class="stack" novalidate>
+        <label class="field">
+          <span>Correo electrónico</span>
+          <input id="login-email" name="email" type="email" autocomplete="username" placeholder="tu-correo@dominio.com" required>
+        </label>
+        <label class="field">
+          <span>Contraseña</span>
+          <span class="password-wrap">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••" required>
+            <button type="button" class="ghost-button" id="toggle-password" aria-label="Mostrar u ocultar contraseña">Ver</button>
+          </span>
+        </label>
+        <div id="login-error" class="form-error" role="alert" hidden></div>
+        <button class="btn btn--primary btn--block" type="submit" id="login-submit">
+          <span class="btn-label">Iniciar sesión</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </form>
+
+      <div class="login-links">
+        <a href="/schema/swagger" target="_blank" rel="noopener">Swagger / OpenAPI</a>
+        <span>·</span>
+        <a href="/health" target="_blank" rel="noopener">Estado del servicio</a>
+      </div>
+      <p class="login-note">
+        Las credenciales del administrador de prueba se entregan en el PDF de Moodle.
+        No se publican en el repositorio, la documentación ni el video.
+      </p>
+    </div>
+
+    <aside class="login-aside" aria-label="Características del proyecto">
+      <div class="aside-badge">Litestar 2.25</div>
+      <h2>Un backend listo para demostrar</h2>
+      <ul class="feature-list">
+        <li><span class="feature-icon">01</span><div><strong>Arquitectura hexagonal</strong><p>Dominio, aplicación, adaptadores y puntos de entrada separados.</p></div></li>
+        <li><span class="feature-icon">02</span><div><strong>JWT + roles</strong><p>Administrador con CRUD completo; usuario común en modo consulta.</p></div></li>
+        <li><span class="feature-icon">03</span><div><strong>Persistencia SQL</strong><p>SQLite en local y PostgreSQL en producción.</p></div></li>
+        <li><span class="feature-icon">04</span><div><strong>Swagger</strong><p>Rutas, DTOs, respuestas y esquema Bearer documentados.</p></div></li>
+      </ul>
+      <div class="aside-footer">
+        <span class="status-dot"></span> API desplegada y verificada con pruebas automatizadas
+      </div>
+    </aside>
+  </section>
+
+  <!-- ================= APP ================= -->
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">PP</span>
+        <span class="brand-text">Partido<span>Político</span><small>API</small></span>
+      </div>
+
+      <nav class="nav" aria-label="Navegación principal">
+        <button class="nav-item is-active" data-section="partidos" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          Partidos
+        </button>
+        <button class="nav-item admin-only" data-section="usuarios" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Usuarios
+        </button>
+        <a class="nav-item" href="/schema/swagger" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/></svg>
+          API Docs
+        </a>
+      </nav>
+
+      <div class="sidebar-card">
+        <div class="sidebar-card-head"><span class="status-dot"></span> Servicio activo</div>
+        <p>JWT vigente y base de datos conectada.</p>
+        <button class="link-button" id="sidebar-jwt" type="button">Inspeccionar token →</button>
+      </div>
+
+      <div class="user-card">
+        <div class="avatar" id="user-avatar">A</div>
+        <div class="user-meta">
+          <strong id="user-name">Administrador</strong>
+          <span id="user-role">admin</span>
+        </div>
+        <button class="icon-button" id="logout-button" type="button" title="Cerrar sesión" aria-label="Cerrar sesión">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Panel de control</p>
+          <h1 id="page-title">Partidos políticos</h1>
+          <p class="muted" id="page-subtitle">Consulta, crea y actualiza los partidos registrados.</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="role-pill" id="role-pill">Rol: administrador</span>
+          <button class="btn btn--soft" id="jwt-button" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Ver JWT
+          </button>
+        </div>
+      </header>
+
+      <section class="stats-grid" aria-label="Estadísticas">
+        <article class="stat-card">
+          <span class="stat-icon stat-icon--blue">🏛️</span>
+          <div><span class="stat-label">Partidos</span><strong id="stat-partidos">—</strong></div>
+          <span class="stat-hint">registrados</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon stat-icon--gold">👥</span>
+          <div><span class="stat-label">Congresistas</span><strong id="stat-congresistas">—</strong></div>
+          <span class="stat-hint">en total</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon stat-icon--green">🏙️</span>
+          <div><span class="stat-label">Alcaldes</span><strong id="stat-alcaldes">—</strong></div>
+          <span class="stat-hint">en total</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon stat-icon--violet">🗺️</span>
+          <div><span class="stat-label">Gobernadores</span><strong id="stat-gobernadores">—</strong></div>
+          <span class="stat-hint">en total</span>
+        </article>
+      </section>
+
+      <section id="section-partidos" class="content-section">
+        <div class="section-head">
+          <div>
+            <h2>Directorio de partidos</h2>
+            <p class="muted">Nombre único por país · presidente, secretario y tesorero distintos.</p>
+          </div>
+          <button class="btn btn--primary admin-only" id="new-partido" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo partido
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search-partidos" type="search" placeholder="Buscar por nombre, país o presidente…" autocomplete="off">
+          </label>
+          <span class="toolbar-meta" id="partidos-meta">—</span>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Partido</th>
+                  <th>País</th>
+                  <th>Presidente</th>
+                  <th class="num">Congresistas</th>
+                  <th class="num">Alcaldes</th>
+                  <th class="num">Cargos</th>
+                  <th class="actions-col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="partidos-body">
+                <tr><td colspan="7" class="empty-row">Cargando partidos…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button class="btn btn--soft btn--sm" id="partidos-prev" type="button">← Anterior</button>
+            <span id="partidos-page">Página 1</span>
+            <button class="btn btn--soft btn--sm" id="partidos-next" type="button">Siguiente →</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-usuarios" class="content-section" hidden>
+        <div class="section-head">
+          <div>
+            <h2>Gestión de usuarios</h2>
+            <p class="muted">Solo administradores. Las contraseñas se guardan como hash Argon2.</p>
+          </div>
+          <button class="btn btn--primary" id="new-usuario" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo usuario
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="search-usuarios" type="search" placeholder="Buscar por nombre o correo…" autocomplete="off">
+          </label>
+          <span class="toolbar-meta" id="usuarios-meta">—</span>
+        </div>
+
+        <div class="table-card">
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Rol</th>
+                  <th>Estado</th>
+                  <th>Registro</th>
+                  <th class="actions-col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="usuarios-body">
+                <tr><td colspan="5" class="empty-row">Cargando usuarios…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <button class="btn btn--soft btn--sm" id="usuarios-prev" type="button">← Anterior</button>
+            <span id="usuarios-page">Página 1</span>
+            <button class="btn btn--soft btn--sm" id="usuarios-next" type="button">Siguiente →</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="permission-card" aria-label="Prueba de permisos">
+        <div class="permission-copy">
+          <span class="eyebrow">Demostración de autorización</span>
+          <h2 id="permission-title">Comprueba los permisos de tu rol</h2>
+          <p id="permission-text" class="muted">Ejecuta una petición real contra la API y observa la respuesta.</p>
+          <button class="btn btn--dark" id="permission-test" type="button">Ejecutar prueba</button>
+        </div>
+        <pre id="permission-result" class="code-panel" hidden></pre>
+      </section>
+
+      <footer class="app-footer">
+        <span>PartidoPolítico API · Litestar + arquitectura hexagonal</span>
+        <span><a href="/schema/swagger" target="_blank" rel="noopener">Swagger</a> · <a href="/schema/openapi.json" target="_blank" rel="noopener">OpenAPI JSON</a> · <a href="/health" target="_blank" rel="noopener">Health</a></span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- ================= MODAL PARTIDO ================= -->
+  <div class="modal" id="partido-modal" hidden>
+    <div class="modal-backdrop" data-close="partido-modal"></div>
+    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="partido-modal-title">
+      <header class="modal-head">
+        <div><p class="eyebrow">Entidad principal</p><h2 id="partido-modal-title">Nuevo partido</h2></div>
+        <button class="icon-button" type="button" data-close="partido-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <form id="partido-form" class="form-grid" novalidate>
+        <input type="hidden" id="partido-id">
+        <label class="field field--span2"><span>Nombre del partido *</span><input id="p-nombre" type="text" maxlength="120" required placeholder="Alianza Ciudadana"></label>
+        <label class="field field--span2"><span>Eslogan</span><input id="p-eslogan" type="text" maxlength="200" placeholder="Por un país más justo"></label>
+        <label class="field"><span>País *</span><input id="p-pais" type="text" maxlength="80" required placeholder="Colombia"></label>
+        <label class="field"><span>Presidente *</span><input id="p-presidente" type="text" maxlength="120" required placeholder="María Fernanda Rojas"></label>
+        <label class="field"><span>Secretario *</span><input id="p-secretario" type="text" maxlength="120" required placeholder="Carlos Andrés Mejía"></label>
+        <label class="field"><span>Tesorero *</span><input id="p-tesorero" type="text" maxlength="120" required placeholder="Lucía Gómez"></label>
+        <label class="field"><span>N.º de presidentes *</span><input id="p-presidentes" type="number" min="1" max="100000" required value="1"></label>
+        <label class="field"><span>N.º de gobernadores</span><input id="p-gobernadores" type="number" min="0" max="100000" value="0"></label>
+        <label class="field"><span>N.º de alcaldes</span><input id="p-alcaldes" type="number" min="0" max="100000" value="0"></label>
+        <label class="field"><span>N.º de concejales</span><input id="p-concejales" type="number" min="0" max="100000" value="0"></label>
+        <label class="field"><span>N.º de congresistas</span><input id="p-congresistas" type="number" min="0" max="100000" value="0"></label>
+        <div id="partido-error" class="form-error field--span2" role="alert" hidden></div>
+        <div class="modal-actions field--span2">
+          <button class="btn btn--soft" type="button" data-close="partido-modal">Cancelar</button>
+          <button class="btn btn--primary" type="submit" id="partido-submit">Guardar partido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL USUARIO ================= -->
+  <div class="modal" id="usuario-modal" hidden>
+    <div class="modal-backdrop" data-close="usuario-modal"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="usuario-modal-title">
+      <header class="modal-head">
+        <div><p class="eyebrow">Control de acceso</p><h2 id="usuario-modal-title">Nuevo usuario</h2></div>
+        <button class="icon-button" type="button" data-close="usuario-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <form id="usuario-form" class="stack" novalidate>
+        <input type="hidden" id="usuario-id">
+        <label class="field"><span>Nombre completo *</span><input id="u-nombre" type="text" maxlength="120" required placeholder="Usuario de Prueba"></label>
+        <label class="field"><span>Correo electrónico *</span><input id="u-email" type="email" maxlength="254" required placeholder="usuario@dominio.com"></label>
+        <label class="field"><span>Contraseña <small id="u-password-hint">(mín. 8 caracteres, una letra y un número)</small></span><input id="u-password" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+        <label class="field"><span>Rol</span>
+          <select id="u-rol">
+            <option value="usuario">Usuario (consulta)</option>
+            <option value="admin">Administrador (CRUD completo)</option>
+          </select>
+        </label>
+        <label class="check-field" id="u-activo-wrap" hidden><input id="u-activo" type="checkbox" checked> <span>Usuario activo</span></label>
+        <div id="usuario-error" class="form-error" role="alert" hidden></div>
+        <div class="modal-actions">
+          <button class="btn btn--soft" type="button" data-close="usuario-modal">Cancelar</button>
+          <button class="btn btn--primary" type="submit" id="usuario-submit">Guardar usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MODAL JWT ================= -->
+  <div class="modal" id="jwt-modal" hidden>
+    <div class="modal-backdrop" data-close="jwt-modal"></div>
+    <div class="modal-card modal-card--wide" role="dialog" aria-modal="true" aria-labelledby="jwt-modal-title">
+      <header class="modal-head">
+        <div><p class="eyebrow">Sesión actual</p><h2 id="jwt-modal-title">Token JWT</h2></div>
+        <button class="icon-button" type="button" data-close="jwt-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <p class="muted">Este token se envía en cada petición como <code>Authorization: Bearer &lt;token&gt;</code>. No lo compartas.</p>
+      <div class="jwt-meta" id="jwt-meta"></div>
+      <label class="field"><span>Token completo</span><textarea id="jwt-token" rows="4" readonly></textarea></label>
+      <div class="modal-actions">
+        <button class="btn btn--soft" type="button" id="copy-jwt">Copiar token</button>
+        <button class="btn btn--primary" type="button" data-close="jwt-modal">Cerrar</button>
+      </div>
+      <div class="jwt-payload">
+        <h3>Payload decodificado</h3>
+        <pre id="jwt-payload">—</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CONFIRMACIÓN ================= -->
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal-backdrop" data-close="confirm-modal"></div>
+    <div class="modal-card modal-card--sm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+      <header class="modal-head">
+        <div><p class="eyebrow">Confirmación</p><h2 id="confirm-title">¿Eliminar registro?</h2></div>
+        <button class="icon-button" type="button" data-close="confirm-modal" aria-label="Cerrar">✕</button>
+      </header>
+      <p class="muted" id="confirm-text">Esta acción no se puede deshacer.</p>
+      <div class="modal-actions">
+        <button class="btn btn--soft" type="button" data-close="confirm-modal">Cancelar</button>
+        <button class="btn btn--danger" type="button" id="confirm-accept">Sí, eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+</body>
+</html>
