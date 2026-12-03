@@ -130,9 +130,14 @@ pytest
 
 ## Despliegue
 
+- **Backend en producción:** https://partido-politico-api-litestar.onrender.com
+  - Swagger: https://partido-politico-api-litestar.onrender.com/schema/swagger
+  - OpenAPI: https://partido-politico-api-litestar.onrender.com/schema/openapi.json
+  - Health: https://partido-politico-api-litestar.onrender.com/health
 - Base de datos en producción: PostgreSQL (Neon).
 - Servicio web: Render (Docker) con `render.yaml`.
 - Variables secretas (`JWT_SECRET`, `ADMIN_PASSWORD`) gestionadas por el proveedor.
+- Colección Postman: `postman/PartidoPolitico.postman_collection.json`
 
 ## Licencia / entrega académica
 

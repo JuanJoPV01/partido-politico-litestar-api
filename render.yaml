@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: partido-politico-api
+    name: partido-politico-api-litestar
     runtime: docker
     plan: free
-    region: oregon
+    region: ohio
     dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: true
